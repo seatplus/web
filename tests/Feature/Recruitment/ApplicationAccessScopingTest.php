@@ -50,6 +50,80 @@ test('a recruiter cannot impersonate an applicant to a corporation they are not 
         ->assertSessionMissing('impersonation_origin');
 });
 
+// The scope check must key off the {application_id} in the URL — the one the controllers act on. An
+// application_id in the query string or request body naming an application the recruiter IS allowed
+// to see must not stand in for it.
+
+test('a recruiter cannot impersonate across corporations by posting a decoy application_id', function () {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    $application = Application::first();
+
+    $outsider = recruiterForTheirOwnCorporation($this, $this->superuser);
+    $decoy = openApplicationTo($outsider->characters->first()->corporation->corporation_id);
+
+    $this->actingAs($outsider)
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]), ['application_id' => $decoy->id])
+        ->assertForbidden()
+        ->assertSessionMissing('impersonation_origin');
+
+    $this->assertAuthenticatedAs($outsider);
+});
+
+test('a recruiter cannot impersonate across corporations with a decoy application_id in the query string', function () {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    $application = Application::first();
+
+    $outsider = recruiterForTheirOwnCorporation($this, $this->superuser);
+    $decoy = openApplicationTo($outsider->characters->first()->corporation->corporation_id);
+
+    $this->actingAs($outsider)
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]).'?application_id='.$decoy->id)
+        ->assertForbidden()
+        ->assertSessionMissing('impersonation_origin');
+
+    $this->assertAuthenticatedAs($outsider);
+});
+
+test('a recruiter cannot inspect across corporations with a decoy application_id in the query string', function () {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    $application = Application::first();
+
+    $outsider = recruiterForTheirOwnCorporation($this, $this->superuser);
+    $decoy = openApplicationTo($outsider->characters->first()->corporation->corporation_id);
+
+    $this->actingAs($outsider)
+        ->get(route('get.application', ['application_id' => $application->id]).'?application_id='.$decoy->id)
+        ->assertForbidden();
+});
+
+test('a recruiter cannot comment across corporations by posting a decoy application_id', function () {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    $application = Application::first();
+
+    $outsider = recruiterForTheirOwnCorporation($this, $this->superuser);
+    $decoy = openApplicationTo($outsider->characters->first()->corporation->corporation_id);
+
+    $this->actingAs($outsider)
+        ->put(route('comment.application', ['application_id' => $application->id]), [
+            'application_id' => $decoy->id,
+            'comment' => 'not my corporation',
+        ])
+        ->assertForbidden();
+});
+
+test('a recruiter still reaches an application they are affiliated with', function () {
+    $outsider = recruiterForTheirOwnCorporation($this, $this->superuser);
+    $own = openApplicationTo($outsider->characters->first()->corporation->corporation_id);
+
+    $this->actingAs($outsider)
+        ->get(route('get.application', ['application_id' => $own->id]))
+        ->assertOk();
+});
+
 test('a recruiter cannot inspect an applicant to a corporation they are not affiliated with', function () {
     openPostingForTestUser($this, $this->superuser);
     applyAsSecondary($this);
