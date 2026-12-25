@@ -98,3 +98,27 @@ test('a non superuser cannot start impersonation', function () {
     $this->assertAuthenticatedAs($user_two);
     expect(session()->has('impersonation_origin'))->toBeFalse();
 });
+
+test('impersonation cannot be started while already impersonating', function () {
+    // The real user is A ($origin). They impersonate B, a superuser too ($this->test_user), whose user
+    // list offers Impersonate on C. Allowing that would overwrite the stored origin with B, and Stop
+    // would then log in as B instead of returning to A.
+    [$origin, $user_three] = Event::fakeFor(fn () => User::factory()->count(2)->create());
+
+    $this->actingAs($this->test_user)
+        ->withSession(['impersonation_origin' => $origin, 'route' => route('home')])
+        ->post(route('impersonate.start', $user_three->id))
+        ->assertForbidden()
+        ->assertSessionHas('impersonation_origin', fn (User $user) => $user->is($origin));
+
+    $this->assertAuthenticatedAs($this->test_user);
+});
+
+test('impersonating an unknown user is not found', function () {
+    $this->actingAs($this->test_user)
+        ->post(route('impersonate.start', 999_999_999))
+        ->assertNotFound()
+        ->assertSessionMissing('impersonation_origin');
+
+    $this->assertAuthenticatedAs($this->test_user);
+});

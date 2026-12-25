@@ -205,6 +205,22 @@ test('an applicant cannot be impersonated with a GET request', function () {
     $this->assertAuthenticatedAs($this->test_user);
 });
 
+test('an applicant cannot be impersonated while already impersonating', function () {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+
+    $application = Application::first();
+    $origin = Event::fakeFor(fn () => User::factory()->create());
+
+    $this->actingAs($this->test_user)
+        ->withSession(['impersonation_origin' => $origin, 'route' => route('home')])
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]))
+        ->assertForbidden()
+        ->assertSessionHas('impersonation_origin', fn (User $user) => $user->is($origin));
+
+    $this->assertAuthenticatedAs($this->test_user);
+});
+
 test('a decided application can no longer be commented on', function () {
     openPostingForTestUser($this, $this->superuser);
     applyAsSecondary($this);

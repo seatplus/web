@@ -32,6 +32,10 @@ class ImpersonateService
 {
     public function impersonateUser(User $user): void
     {
+        // Nested impersonation would overwrite the stored origin with the impersonated account, and
+        // Stop would then return to that account instead of the real user. Stop first.
+        abort_if(session()->has('impersonation_origin'), 403, 'Stop the current impersonation first');
+
         // Store the original user and return url in the session
         session([
             'impersonation_origin' => auth()->user(),
