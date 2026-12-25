@@ -14,7 +14,8 @@ require_once __DIR__.'/helpers.php';
  * must not switch the session. These walk both entry points end to end:
  *   - superuser → User List → Impersonate → banner → Stop → back on the User List
  *   - recruiter → application review → Impersonate → banner → Stop → back on the application
- * and then prove that navigating to the URLs directly does nothing.
+ * and then prove that navigating to the URLs directly does nothing. Every step after the first
+ * visit happens on the same page, so the browser session (cookie) is the one being checked.
  */
 
 uses(RefreshDatabase::class);
@@ -25,23 +26,21 @@ it('a superuser impersonates a user from the user list and stops again', functio
     makeOnboardedUser('Jane Target');
     cache()->flush();
 
-    $page = deviceVisit($device, route('server.settings', absolute: false));
+    $settingsPath = route('server.settings', absolute: false);
+
+    $page = deviceVisit($device, $settingsPath);
     // No assertNoSmoke on the settings page: its HorizonStats widget can error under Queue::fake
     // (see SettingsNavigationTest). Unrelated to impersonation.
-    $page->waitForText('Jane Target');
+    $page->assertSee('Jane Target');
 
     $page->click('li:has-text("Jane Target") button:has-text("Impersonate")');
-
-    $page->assertPathIs('/home*');
-    $page->assertScript(impersonatingBannerShows('Jane Target'));
+    waitUntil($page, "location.pathname === '/home' && ".impersonatingBannerShows('Jane Target'));
     snap($page, "impersonation-superuser-active-{$device}");
 
     $page->click('button:has-text("Stop")');
-
     // Stopping returns to the page impersonation was started from.
-    $page->waitForText('Available Settings');
-    $page->assertPathIs(route('server.settings', absolute: false));
-    $page->assertScript(noImpersonatingBanner());
+    waitUntil($page, "location.pathname === '{$settingsPath}' && ".noImpersonatingBanner());
+    $page->assertSee('Available Settings');
 })->with(['desktop', 'iphone']);
 
 it('a recruiter impersonates an applicant from the application review and stops again', function (string $device) {
@@ -53,27 +52,24 @@ it('a recruiter impersonates an applicant from the application review and stops 
     Onboarding::create(['user_id' => $application->applicationable_id]);
     cache()->flush();
 
-    $page = deviceVisit($device, "/recruitment/application/{$application->id}");
+    $applicationPath = "/recruitment/application/{$application->id}";
+
+    $page = deviceVisit($device, $applicationPath);
     $page->assertNoSmoke();
-    $page->waitForText('Jane Applicant');
+    $page->assertSee('Jane Applicant');
 
     $page->click('button:has-text("Impersonate")');
-
-    $page->assertPathIs('/home*');
-    $page->assertScript(impersonatingBannerShows('Jane Applicant'));
+    waitUntil($page, "location.pathname === '/home' && ".impersonatingBannerShows('Jane Applicant'));
     snap($page, "impersonation-recruiter-active-{$device}");
 
     $page->click('button:has-text("Stop")');
-
-    $page->waitForText('Jane Applicant');
-    $page->assertPathIs("/recruitment/application/{$application->id}");
-    $page->assertScript(noImpersonatingBanner());
+    waitUntil($page, "location.pathname === '{$applicationPath}' && ".noImpersonatingBanner());
+    $page->assertSee('User Application');
 })->with(['desktop', 'iphone']);
 
 it('navigating to the start urls does not impersonate', function () {
     $character = actingAsCharacter();
-    $superuser = userOfCharacter($character->character_id);
-    $superuser->givePermissionTo(Permission::findOrCreate('superuser'));
+    userOfCharacter($character->character_id)->givePermissionTo(Permission::findOrCreate('superuser'));
     makeRecruiterOfCorporation($character, 'can accept or deny applications');
 
     $target = makeOnboardedUser('Jane Target');
@@ -82,32 +78,31 @@ it('navigating to the start urls does not impersonate', function () {
     Onboarding::create(['user_id' => $application->applicationable_id]);
     cache()->flush();
 
-    visit(route('impersonate.start', $target->getKey(), absolute: false));
-    visit(route('impersonate.recruit', ['application_id' => $application->id], absolute: false));
-
     $page = visit('/home');
-    $page->waitForText('Characters');
-    $page->assertScript(noImpersonatingBanner());
+    $page->assertSee('Characters');
 
-    test()->assertAuthenticatedAs($superuser);
+    $page->navigate(route('impersonate.start', $target->getKey(), absolute: false));
+    $page->navigate(route('impersonate.recruit', ['application_id' => $application->id], absolute: false));
+
+    $page->navigate('/home');
+    $page->assertSee('Characters');
+    $page->assertScript(noImpersonatingBanner());
 });
 
 it('navigating to the stop url does not end impersonation', function () {
     $character = actingAsCharacter();
     userOfCharacter($character->character_id)->givePermissionTo(Permission::findOrCreate('superuser'));
-    $target = makeOnboardedUser('Jane Target');
+    makeOnboardedUser('Jane Target');
     cache()->flush();
 
     $page = visit(route('server.settings', absolute: false));
-    $page->waitForText('Jane Target');
+    $page->assertSee('Jane Target');
     $page->click('li:has-text("Jane Target") button:has-text("Impersonate")');
+    waitUntil($page, "location.pathname === '/home' && ".impersonatingBannerShows('Jane Target'));
+
+    $page->navigate(route('impersonate.stop', absolute: false));
+
+    $page->navigate('/home');
+    $page->assertSee('Characters');
     $page->assertScript(impersonatingBannerShows('Jane Target'));
-
-    visit(route('impersonate.stop', absolute: false));
-
-    $page = visit('/home');
-    $page->waitForText('Characters');
-    $page->assertScript(impersonatingBannerShows('Jane Target'));
-
-    test()->assertAuthenticatedAs($target);
 });
