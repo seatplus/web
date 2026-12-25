@@ -45,7 +45,7 @@ test('a recruiter cannot impersonate an applicant to a corporation they are not 
     $outsider = recruiterForTheirOwnCorporation($this, $this->superuser);
 
     $this->actingAs($outsider)
-        ->get(route('impersonate.recruit', ['application_id' => $application->id]))
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]))
         ->assertForbidden()
         ->assertSessionMissing('impersonation_origin');
 });
@@ -111,9 +111,24 @@ test('a decided application can no longer be impersonated', function () {
     decideAsTestUser($this, $application, 'accepted');
 
     $this->actingAs($this->test_user)
-        ->get(route('impersonate.recruit', ['application_id' => $application->id]))
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]))
         ->assertForbidden()
         ->assertSessionMissing('impersonation_origin');
+});
+
+test('an applicant cannot be impersonated with a GET request', function () {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+
+    $application = Application::first();
+    expect($application)->status->toBe('open');
+
+    $this->actingAs($this->test_user)
+        ->get(route('impersonate.recruit', ['application_id' => $application->id]))
+        ->assertMethodNotAllowed()
+        ->assertSessionMissing('impersonation_origin');
+
+    $this->assertAuthenticatedAs($this->test_user);
 });
 
 test('a decided application can no longer be commented on', function () {
@@ -196,7 +211,7 @@ test('an alliance affiliated recruiter reaches an application to a sister corpor
         ->assertOk();
 
     $this->actingAs($this->test_user->refresh())
-        ->get(route('impersonate.recruit', ['application_id' => $application->id]))
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]))
         ->assertRedirect(route('home'));
 });
 
