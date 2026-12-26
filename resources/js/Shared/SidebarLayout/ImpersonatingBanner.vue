@@ -1,5 +1,8 @@
 <template>
-  <div class="pt-20">
+  <div
+    class="pt-20"
+    data-test="impersonating-banner"
+  >
     <!--Impersionate Footer-->
     <div class="fixed bottom-0 inset-x-0 pb-2 sm:pb-5">
       <div class="max-w-(--breakpoint-xl) mx-auto px-2 sm:px-6 lg:px-8">

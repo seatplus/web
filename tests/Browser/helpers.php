@@ -473,17 +473,6 @@ function makeOnboardedUser(string $name): User
     return $user;
 }
 
-/** Banner checks via innerHTML: the desktop sentence is in the DOM on every viewport. */
-function impersonatingBannerShows(string $name): string
-{
-    return "document.body.innerHTML.includes('as if you were {$name}')";
-}
-
-function noImpersonatingBanner(): string
-{
-    return "! document.body.innerHTML.includes('as if you were')";
-}
-
 /* ---------------------------------------------------------------------- domain seeders */
 
 /**

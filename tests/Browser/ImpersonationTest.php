@@ -23,12 +23,14 @@ it('a superuser impersonates a user from the user list and stops again', functio
     $page->assertSee('Jane Target');
 
     $page->click('li:has-text("Jane Target") button:has-text("Impersonate")');
-    waitUntil($page, "location.pathname === '/home' && ".impersonatingBannerShows('Jane Target'));
+    waitUntil($page, "location.pathname === '/home' && document.querySelector('[data-test=impersonating-banner]') !== null");
+    $page->assertVisible('@impersonating-banner');
+    $page->assertScript("document.querySelector('[data-test=impersonating-banner]').textContent.includes('Jane Target')");
     snap($page, "impersonation-superuser-active-{$device}");
 
     $page->click('button:has-text("Stop")');
     // Stop returns to the page impersonation was started from.
-    waitUntil($page, "location.pathname === '{$settingsPath}' && ".noImpersonatingBanner());
+    waitUntil($page, "location.pathname === '{$settingsPath}' && document.querySelector('[data-test=impersonating-banner]') === null");
     $page->assertSee('Available Settings');
 })->with(['desktop', 'iphone']);
 
@@ -48,11 +50,13 @@ it('a recruiter impersonates an applicant from the application review and stops 
     $page->assertSee('Jane Applicant');
 
     $page->click('button:has-text("Impersonate")');
-    waitUntil($page, "location.pathname === '/home' && ".impersonatingBannerShows('Jane Applicant'));
+    waitUntil($page, "location.pathname === '/home' && document.querySelector('[data-test=impersonating-banner]') !== null");
+    $page->assertVisible('@impersonating-banner');
+    $page->assertScript("document.querySelector('[data-test=impersonating-banner]').textContent.includes('Jane Applicant')");
     snap($page, "impersonation-recruiter-active-{$device}");
 
     $page->click('button:has-text("Stop")');
-    waitUntil($page, "location.pathname === '{$applicationPath}' && ".noImpersonatingBanner());
+    waitUntil($page, "location.pathname === '{$applicationPath}' && document.querySelector('[data-test=impersonating-banner]') === null");
     $page->assertSee('User Application');
 })->with(['desktop', 'iphone']);
 
@@ -75,7 +79,7 @@ it('navigating to the start urls does not impersonate', function () {
 
     $page->navigate('/home');
     $page->assertSee('Characters');
-    $page->assertScript(noImpersonatingBanner());
+    $page->assertNotPresent('@impersonating-banner');
 });
 
 it('navigating to the stop url does not end impersonation', function () {
@@ -87,11 +91,12 @@ it('navigating to the stop url does not end impersonation', function () {
     $page = visit(route('server.settings', absolute: false));
     $page->assertSee('Jane Target');
     $page->click('li:has-text("Jane Target") button:has-text("Impersonate")');
-    waitUntil($page, "location.pathname === '/home' && ".impersonatingBannerShows('Jane Target'));
+    waitUntil($page, "location.pathname === '/home' && document.querySelector('[data-test=impersonating-banner]') !== null");
 
     $page->navigate(route('impersonate.stop', absolute: false));
 
     $page->navigate('/home');
     $page->assertSee('Characters');
-    $page->assertScript(impersonatingBannerShows('Jane Target'));
+    $page->assertVisible('@impersonating-banner');
+    $page->assertScript("document.querySelector('[data-test=impersonating-banner]').textContent.includes('Jane Target')");
 });
