@@ -1,10 +1,10 @@
 <template>
-  <div
-    class="pt-20"
-    data-test="impersonating-banner"
-  >
+  <div class="pt-20">
     <!--Impersionate Footer-->
-    <div class="fixed bottom-0 inset-x-0 pb-2 sm:pb-5">
+    <div
+      class="fixed bottom-0 inset-x-0 pb-2 sm:pb-5"
+      data-test="impersonating-banner"
+    >
       <div class="max-w-(--breakpoint-xl) mx-auto px-2 sm:px-6 lg:px-8">
         <div class="p-2 rounded-lg bg-indigo-600 shadow-lg sm:p-3">
           <div class="flex items-center justify-between flex-wrap">
