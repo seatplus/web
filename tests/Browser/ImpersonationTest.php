@@ -6,17 +6,7 @@ use Seatplus\Web\Models\Onboarding;
 
 require_once __DIR__.'/helpers.php';
 
-/*
- * Impersonation browser tests, run against the assembled core app.
- *
- * Starting and stopping impersonation are POST routes, so the UI must submit them as POST
- * (Inertia <Link method="post"> / router.post), and a plain top-level GET navigation to their URLs
- * must not switch the session. These walk both entry points end to end:
- *   - superuser → User List → Impersonate → banner → Stop → back on the User List
- *   - recruiter → application review → Impersonate → banner → Stop → back on the application
- * and then prove that navigating to the URLs directly does nothing. Every step after the first
- * visit happens on the same page, so the browser session (cookie) is the one being checked.
- */
+// Impersonation start/stop via the UI (POST) and via direct GET navigation, which must do nothing.
 
 uses(RefreshDatabase::class);
 
@@ -29,8 +19,7 @@ it('a superuser impersonates a user from the user list and stops again', functio
     $settingsPath = route('server.settings', absolute: false);
 
     $page = deviceVisit($device, $settingsPath);
-    // No assertNoSmoke on the settings page: its HorizonStats widget can error under Queue::fake
-    // (see SettingsNavigationTest). Unrelated to impersonation.
+    // No assertNoSmoke: the settings page's HorizonStats widget errors under Queue::fake.
     $page->assertSee('Jane Target');
 
     $page->click('li:has-text("Jane Target") button:has-text("Impersonate")');
@@ -38,7 +27,7 @@ it('a superuser impersonates a user from the user list and stops again', functio
     snap($page, "impersonation-superuser-active-{$device}");
 
     $page->click('button:has-text("Stop")');
-    // Stopping returns to the page impersonation was started from.
+    // Stop returns to the page impersonation was started from.
     waitUntil($page, "location.pathname === '{$settingsPath}' && ".noImpersonatingBanner());
     $page->assertSee('Available Settings');
 })->with(['desktop', 'iphone']);

@@ -100,9 +100,7 @@ test('a non superuser cannot start impersonation', function () {
 });
 
 test('impersonation cannot be started while already impersonating', function () {
-    // The real user is A ($origin). They impersonate B, a superuser too ($this->test_user), whose user
-    // list offers Impersonate on C. Allowing that would overwrite the stored origin with B, and Stop
-    // would then log in as B instead of returning to A.
+    // $origin is the real user, already impersonating the superuser $this->test_user.
     [$origin, $user_three] = Event::fakeFor(fn () => User::factory()->count(2)->create());
 
     $this->actingAs($this->test_user)

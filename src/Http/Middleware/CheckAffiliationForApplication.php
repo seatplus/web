@@ -63,9 +63,7 @@ class CheckAffiliationForApplication
             return $next($request);
         }
 
-        // Read the route parameter explicitly: $request->application_id resolves query/body input FIRST and
-        // only falls back to the route, so a caller could name an application they may see while the
-        // controller acts on the {application_id} in the URL.
+        // Only the route parameter: query/body input must not override the application being checked.
         $application_id = $request->route('application_id');
 
         abort_unless(filled($application_id), 404, 'required url parameter application_id is missing');

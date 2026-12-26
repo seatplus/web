@@ -50,9 +50,7 @@ test('a recruiter cannot impersonate an applicant to a corporation they are not 
         ->assertSessionMissing('impersonation_origin');
 });
 
-// The scope check must key off the {application_id} in the URL — the one the controllers act on. An
-// application_id in the query string or request body naming an application the recruiter IS allowed
-// to see must not stand in for it.
+// A decoy application_id in the query string or body must not replace the one in the URL.
 
 test('a recruiter cannot impersonate across corporations by posting a decoy application_id', function () {
     openPostingForTestUser($this, $this->superuser);

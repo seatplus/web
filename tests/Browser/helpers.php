@@ -453,11 +453,7 @@ function waitUntil($page, string $condition, int $timeoutMs = 10000): void
         JS);
 }
 
-/**
- * A second, onboarded user owning one main character named $name — someone for the acting user to
- * impersonate. Onboarding is created so that logging in as them lands on their dashboard instead of
- * being redirected into the onboarding flow.
- */
+/** An onboarded user with one main character named $name (no redirect into onboarding on login). */
 function makeOnboardedUser(string $name): User
 {
     $character = CharacterInfo::factory()->create(['character_id' => realCharacterId(), 'name' => $name]);
@@ -477,11 +473,7 @@ function makeOnboardedUser(string $name): User
     return $user;
 }
 
-/**
- * JS conditions for assertScript() on the impersonation banner. The banner renders a short label on
- * mobile and a sentence on desktop (one of them display:none), so match the desktop sentence in
- * innerHTML, which is present on either viewport.
- */
+/** Banner checks via innerHTML: the desktop sentence is in the DOM on every viewport. */
 function impersonatingBannerShows(string $name): string
 {
     return "document.body.innerHTML.includes('as if you were {$name}')";
